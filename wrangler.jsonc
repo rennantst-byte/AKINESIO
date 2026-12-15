@@ -1,0 +1,10 @@
+{
+  // Site estático da Kinesio Therapy publicado como Worker com arquivos estáticos
+  "name": "akinesio",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}

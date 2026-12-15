@@ -6,12 +6,15 @@ Site da Kinesio Therapy (aplicação de bandagem para atletas, loja, eventos e c
 - **Painel:** `admin/index.html`, com login. Cadastra e edita produtos (com foto e cores), eventos e informações (WhatsApp, Instagram, preços do curso).
 - **Banco:** Supabase, projeto "Kinesio Therapy" (organização ARKINESIO).
 
-## Publicar no Cloudflare Pages
+## Publicar no Cloudflare
 
-1. Cloudflare: **Workers & Pages › Create › Pages › Connect to Git**.
-2. Escolha este repositório.
-3. Build settings: **Framework preset: None**, Build command vazio, Build output directory `/`.
-4. **Save and Deploy**. Cada novo envio para a branch principal publica sozinho.
+O site fica na pasta `public/` e é publicado como Worker com arquivos estáticos (`wrangler.jsonc`).
+
+1. Cloudflare: **Workers & Pages › Create › Import a repository**, escolha este repositório.
+2. Build command: vazio. Deploy command: `npx wrangler deploy`. Root directory: `/`.
+3. No GitHub, o app **Cloudflare Workers and Pages** precisa ter acesso a este repositório
+   (GitHub › Settings › Applications › Cloudflare Workers and Pages › Configure › Repository access).
+4. Cada envio para a branch `main` publica sozinho.
 
 ## Configurar o login (uma vez, no painel do Supabase)
 
