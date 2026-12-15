@@ -28,6 +28,8 @@
     if (/Email not confirmed/i.test(m)) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
     if (/rate limit|too many/i.test(m)) return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.';
     if (/expired|invalid.*(token|link)/i.test(m)) return 'Este link expirou ou já foi usado. Peça um novo em "Esqueci minha senha".';
+    if (/Password should contain|weak_password|at least one character/i.test(m)) return 'A senha precisa ter letras maiúsculas, minúsculas e números.';
+    if (/Password should be at least/i.test(m)) return 'A senha está curta demais. Use pelo menos 8 caracteres.';
     if (/should be different/i.test(m)) return 'A nova senha precisa ser diferente da anterior.';
     if (/row-level security|permission denied/i.test(m)) return 'Sua conta não tem permissão para esta alteração.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão com o servidor. Verifique sua internet e tente de novo.';

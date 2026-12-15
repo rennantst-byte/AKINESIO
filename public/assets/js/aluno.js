@@ -17,6 +17,8 @@
     m = String(m || '');
     if (/Invalid login credentials/i.test(m)) return 'E-mail ou senha incorretos.';
     if (/rate limit|too many/i.test(m)) return 'Muitas tentativas seguidas. Aguarde alguns minutos.';
+    if (/Password should contain|weak_password|at least one character/i.test(m)) return 'A senha precisa ter letras maiúsculas, minúsculas e números.';
+    if (/Password should be at least/i.test(m)) return 'A senha está curta demais. Use pelo menos 8 caracteres.';
     if (/should be different/i.test(m)) return 'A nova senha precisa ser diferente da atual.';
     if (/Failed to fetch|NetworkError/i.test(m)) return 'Sem conexão. Verifique sua internet e tente de novo.';
     return m || 'Algo deu errado. Tente de novo.';
