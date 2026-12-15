@@ -11,12 +11,14 @@
   let cursos = [], cursoAberto = null;
 
   window.KTA_iniciar = () => { carregarCursos(); contarPendentes(); };
-  window.KTA_aba = (t) => { if (t === 'cursos') carregarCursos(); if (t === 'alunos') carregarAlunos(); if (t === 'correcoes') carregarCorrecoes(); };
+  const LIMITE_PDF = 10 * 1024 * 1024;
+  window.KTA_aba = (t) => { if (t === 'cursos') carregarCursos(); if (t === 'alunos') carregarAlunos(); if (t === 'correcoes') carregarCorrecoes(); if (t === 'duvidas') carregarDuvidas(); };
 
   async function contarPendentes() {
     const { count } = await K().db.from('entregas').select('id', { count: 'exact', head: true }).eq('status', 'enviada');
-    const b = document.getElementById('badge-corr'); if (!b) return;
-    b.hidden = !count; b.textContent = count || '';
+    const b = document.getElementById('badge-corr'); if (b) { b.hidden = !count; b.textContent = count || ''; }
+    const { count: nd } = await K().db.from('duvidas').select('id', { count: 'exact', head: true }).is('resposta', null);
+    const bd = document.getElementById('badge-duv'); if (bd) { bd.hidden = !nd; bd.textContent = nd || ''; }
   }
 
   // =================== CURSOS ===================
@@ -70,11 +72,12 @@
   async function excluirCurso(c) {
     const { db, toast, traduz } = K();
     if (!confirm('Excluir o curso "' + c.titulo + '"? Isso apaga aulas, vídeos, matrículas, entregas e certificados dele. Não dá para desfazer.')) return;
-    const { data: as } = await db.from('aulas').select('video_path').eq('curso_id', c.id);
-    const paths = (as || []).map((a) => a.video_path).filter(Boolean);
+    const { data: as } = await db.from('aulas').select('video_path,material_path').eq('curso_id', c.id);
+    const paths = (as || []).map((a) => a.video_path).filter(Boolean), pdfs = (as || []).map((a) => a.material_path).filter(Boolean);
     const { error } = await db.from('cursos').delete().eq('id', c.id);
     if (error) return toast(traduz(error.message), true);
     if (paths.length) await db.storage.from('aulas').remove(paths);
+    if (pdfs.length) await db.storage.from('materiais').remove(pdfs);
     toast('Curso excluído.'); carregarCursos();
   }
 
@@ -82,12 +85,13 @@
   async function abrirConteudo(id) {
     const { db, esc, toast, traduz } = K(), box = document.getElementById('t-cursos');
     cursoAberto = id;
-    const [{ data: c }, { data: mods }, { data: aulas }, { data: qs }, { data: gab }] = await Promise.all([
+    const [{ data: c }, { data: mods }, { data: aulas }, { data: qs }, { data: gab }, { data: avs }] = await Promise.all([
       db.from('cursos').select('*').eq('id', id).maybeSingle(),
       db.from('modulos').select('*').eq('curso_id', id).order('ordem').order('criado_em'),
       db.from('aulas').select('*').eq('curso_id', id).order('ordem').order('criado_em'),
       db.from('questoes').select('*').eq('curso_id', id).order('ordem').order('criado_em'),
-      db.from('gabarito').select('*')
+      db.from('gabarito').select('*'),
+      db.from('avisos').select('*').eq('curso_id', id).order('criado_em', { ascending: false })
     ]);
     if (!c) { cursoAberto = null; return carregarCursos(); }
     const totalPts = (qs || []).reduce((a, q) => a + Number(q.pontos), 0);
@@ -98,7 +102,7 @@
         return '<div class="panel" style="gap:10px"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h2 style="font-size:26px;margin:0">' + esc(m.titulo) + '</h2>' +
           '<div class="acts" style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm primary" data-nova-aula="' + m.id + '">Nova aula</button><button class="btn sm" data-edit-m="' + m.id + '">Renomear</button><button class="btn sm danger" data-del-m="' + m.id + '">Excluir módulo</button></div></div>' +
           (as.length ? as.map((a) => '<div class="item"><div class="thumb">' + (a.video_path ? '<span title="Vídeo enviado">' + videoIcon('#1FC8E6') + '</span>' : a.youtube_url ? '<span title="YouTube">' + videoIcon('#FF6B7A') + '</span>' : '<span title="Sem vídeo">' + videoIcon('#555') + '</span>') + '</div>' +
-            '<div><h3>' + esc(a.titulo) + '</h3><div class="meta">' + (a.video_path ? 'Vídeo enviado, ' + mb(a.video_tamanho) : a.youtube_url ? 'YouTube não listado' : 'Sem vídeo') + (a.duracao_min ? '. ' + a.duracao_min + ' min' : '') + '</div></div>' +
+            '<div><h3>' + esc(a.titulo) + '</h3><div class="meta">' + (a.video_path ? 'Vídeo enviado, ' + mb(a.video_tamanho) : a.youtube_url ? 'YouTube não listado' : 'Sem vídeo') + (a.duracao_min ? '. ' + a.duracao_min + ' min' : '') + (a.material_path ? '. PDF anexado' : '') + '</div></div>' +
             '<div class="acts"><button class="btn sm" data-edit-a="' + a.id + '">Editar</button><button class="btn sm danger" data-del-a="' + a.id + '">Excluir</button></div></div>').join('')
             : '<p class="muted" style="margin:0">Nenhuma aula neste módulo.</p>') + '</div>';
       }).join('') : '<div class="empty">Comece criando um módulo, por exemplo "Fundamentos".</div>') + '</div>' +
@@ -107,7 +111,10 @@
         const g = (gab || []).find((x) => x.questao_id === q.id);
         return '<div class="item"><div class="date">' + (i + 1) + '</div><div><h3>' + esc(q.enunciado) + '</h3><div class="meta">' + (q.tipo === 'multipla' ? 'Múltipla escolha. Certa: ' + esc((q.opcoes || [])[g ? g.correta : -1] || 'não definida') : 'Resposta escrita, corrigida por você') + '. ' + fmtNota(q.pontos) + ' pts</div></div>' +
           '<div class="acts"><button class="btn sm" data-edit-q="' + q.id + '">Editar</button><button class="btn sm danger" data-del-q="' + q.id + '">Excluir</button></div></div>';
-      }).join('') : '<div class="empty">Sem atividade. Sem questões, o curso não emite certificado.</div>') + '</div>';
+      }).join('') : '<div class="empty">Sem atividade. Sem questões, o curso não emite certificado.</div>') + '</div>' +
+      '<div class="head" style="margin-top:36px"><div><h1 style="font-size:40px">Mural de avisos</h1><p class="muted">Recados para os alunos deste curso. O mais recente aparece em destaque na página do curso.</p></div><button class="btn primary" id="novo-aviso">Novo aviso</button></div>' +
+      '<div class="list">' + ((avs || []).length ? avs.map((v) => '<div class="item"><div class="date">' + new Date(v.criado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + '</div><div><h3>' + esc(v.titulo) + '</h3><div class="meta" style="white-space:pre-line">' + esc(v.texto || '') + '</div></div>' +
+        '<div class="acts"><button class="btn sm danger" data-del-v="' + v.id + '">Excluir</button></div></div>').join('') : '<div class="empty">Nenhum aviso publicado.</div>') + '</div>';
 
     box.querySelector('#voltar-cursos').onclick = () => { cursoAberto = null; carregarCursos(); };
     box.querySelector('#novo-mod').onclick = () => formModulo(c, null, (mods || []).length);
@@ -118,6 +125,7 @@
       if (!confirm('Excluir o módulo "' + m.titulo + '"' + (as.length ? ' e suas ' + as.length + ' aulas' : '') + '?')) return;
       const { error } = await db.from('modulos').delete().eq('id', m.id); if (error) return toast(traduz(error.message), true);
       const paths = as.map((a) => a.video_path).filter(Boolean); if (paths.length) await db.storage.from('aulas').remove(paths);
+      const pdfs = as.map((a) => a.material_path).filter(Boolean); if (pdfs.length) await db.storage.from('materiais').remove(pdfs);
       toast('Módulo excluído.'); abrirConteudo(id);
     }; });
     box.querySelectorAll('[data-nova-aula]').forEach((b) => { b.onclick = () => formAula(c, mods, null, b.dataset.novaAula, (aulas || []).filter((a) => a.modulo_id === b.dataset.novaAula).length); });
@@ -127,8 +135,16 @@
       if (!confirm('Excluir a aula "' + a.titulo + '"' + (a.video_path ? ' e o vídeo dela' : '') + '?')) return;
       const { error } = await db.from('aulas').delete().eq('id', a.id); if (error) return toast(traduz(error.message), true);
       if (a.video_path) await db.storage.from('aulas').remove([a.video_path]);
+      if (a.material_path) await db.storage.from('materiais').remove([a.material_path]);
       toast('Aula excluída.'); abrirConteudo(id);
     }; });
+    box.querySelector('#novo-aviso').onclick = () => K().abrirForm('Novo aviso',
+      '<label>Título<input name="titulo" required maxlength="120" placeholder="Ex.: Aula ao vivo na sexta"></label><label>Mensagem<textarea name="texto" maxlength="2000"></textarea></label>',
+      async (f) => { const t = f.titulo.value.trim(); if (!t) throw new Error('Dê um título ao aviso.');
+        const { error } = await db.from('avisos').insert({ curso_id: id, titulo: t, texto: f.texto.value.trim() || null }); if (error) throw error;
+        toast('Aviso publicado para os alunos.'); abrirConteudo(id); });
+    box.querySelectorAll('[data-del-v]').forEach((b) => { b.onclick = async () => { if (!confirm('Excluir este aviso?')) return;
+      const { error } = await db.from('avisos').delete().eq('id', b.dataset.delV); if (error) return toast(traduz(error.message), true); toast('Aviso excluído.'); abrirConteudo(id); }; });
     box.querySelectorAll('[data-edit-q]').forEach((b) => { b.onclick = () => { const q = qs.find((x) => x.id === b.dataset.editQ); formQuestao(c, q, (gab || []).find((g) => g.questao_id === q.id)); }; });
     box.querySelectorAll('[data-del-q]').forEach((b) => { b.onclick = async () => {
       if (!confirm('Excluir esta questão?')) return;
@@ -173,7 +189,7 @@
   function formAula(c, mods, a, moduloId, n) {
     const { esc, db, toast } = K();
     const modo = a && a.youtube_url && !a.video_path ? 'youtube' : 'arquivo';
-    let arquivo = null;
+    let arquivo = null, pdf = null, tirarPdf = false;
     K().abrirForm(a ? 'Editar aula' : 'Nova aula',
       '<label>Título da aula<input name="titulo" required maxlength="140" value="' + esc(a ? a.titulo : '') + '" placeholder="Ex.: Corte em Y para joelho"></label>' +
       '<div class="two"><label>Módulo<select name="modulo">' + mods.map((m) => '<option value="' + m.id + '"' + ((a ? a.modulo_id : moduloId) === m.id ? ' selected' : '') + '>' + esc(m.titulo) + '</option>').join('') + '</select></label>' +
@@ -186,7 +202,10 @@
       '<div id="m-arquivo"><div class="panel" style="padding:16px;gap:10px"><div id="arq-info" class="muted">' + (a && a.video_path ? 'Vídeo atual: ' + mb(a.video_tamanho) + '. Escolha outro só se quiser trocar.' : 'MP4 de até 50 MB. Aulas de 5 a 8 minutos em 720p costumam caber.') + '</div>' +
       '<label class="btn sm" style="position:relative;flex-direction:row;align-self:flex-start">Escolher vídeo<input type="file" name="video" accept="video/mp4,video/webm,video/quicktime" style="position:absolute;opacity:0;width:1px;height:1px"></label>' +
       '<div id="prog" hidden style="height:8px;border-radius:4px;background:#222;overflow:hidden"><span style="display:block;height:100%;width:0;background:#1FC8E6;transition:width .2s"></span></div></div></div>' +
-      '<div id="m-youtube"><label>Link do vídeo<input name="youtube" type="url" value="' + esc(a ? a.youtube_url : '') + '" placeholder="https://youtu.be/…"><small>Publique como "Não listado" no YouTube. Quem tiver o link consegue assistir fora do site.</small></label></div></div>',
+      '<div id="m-youtube" style="margin-top:0"><label>Link do vídeo<input name="youtube" type="url" value="' + esc(a ? a.youtube_url : '') + '" placeholder="https://youtu.be/…"><small>Publique como "Não listado" no YouTube. Quem tiver o link consegue assistir fora do site.</small></label></div></div>' +
+      '<div><div class="legend">Material em PDF (opcional)</div><div class="panel" style="padding:16px;gap:10px;margin-top:6px"><div id="pdf-info" class="muted">' + (a && a.material_path ? 'Anexado: ' + esc(a.material_nome || 'material.pdf') : 'Apostila ou resumo para o aluno baixar. Até 10 MB.') + '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap"><label class="btn sm" style="position:relative;flex-direction:row">Escolher PDF<input type="file" name="pdf" accept="application/pdf" style="position:absolute;opacity:0;width:1px;height:1px"></label>' +
+      '<button type="button" class="btn sm" id="pdf-rm"' + (a && a.material_path ? '' : ' hidden') + '>Remover PDF</button></div></div></div>',
       async (f) => {
         const titulo = f.titulo.value.trim(); if (!titulo) throw new Error('Dê um título à aula.');
         const usarYt = f.modo.value === 'youtube';
@@ -204,11 +223,21 @@
           video_path = path; video_tamanho = arquivo.size;
         }
         if (usarYt) { video_path = null; video_tamanho = null; }
-        const row = { titulo, curso_id: c.id, modulo_id: f.modulo.value, ordem: parseInt(f.ordem.value, 10) || 0, descricao: f.descricao.value.trim() || null,
+        let material_path = a ? a.material_path : null, material_nome = a ? a.material_nome : null;
+        const pdfAntigo = material_path;
+        if (tirarPdf) { material_path = null; material_nome = null; }
+        if (pdf) {
+          const pp = c.id + '/' + crypto.randomUUID() + '.pdf';
+          const { error: pe } = await db.storage.from('materiais').upload(pp, pdf, { contentType: 'application/pdf' });
+          if (pe) throw new Error('Não foi possível enviar o PDF: ' + pe.message);
+          material_path = pp; material_nome = pdf.name.replace(/[^\w.\- ()À-ú]/g, '_').slice(0, 120);
+        }
+        const row = { material_path, material_nome, titulo, curso_id: c.id, modulo_id: f.modulo.value, ordem: parseInt(f.ordem.value, 10) || 0, descricao: f.descricao.value.trim() || null,
           duracao_min: parseInt(f.duracao.value, 10) || null, youtube_url: usarYt ? yt : null, video_path, video_tamanho };
         const { error } = a ? await db.from('aulas').update(row).eq('id', a.id) : await db.from('aulas').insert(row);
         if (error) { if (video_path && video_path !== antigo) await db.storage.from('aulas').remove([video_path]); throw error; }
         if (antigo && antigo !== video_path) await db.storage.from('aulas').remove([antigo]);
+        if (pdfAntigo && pdfAntigo !== material_path) await db.storage.from('materiais').remove([pdfAntigo]);
         toast(a ? 'Aula atualizada.' : 'Aula publicada para os alunos.'); abrirConteudo(c.id);
       },
       (f) => {
@@ -219,6 +248,13 @@
           if (file.size > LIMITE_VIDEO) { f.video.value = ''; arquivo = null; K().setErr(f, 'Este vídeo tem ' + mb(file.size) + '. O limite é 50 MB: exporte em 720p com bitrate menor ou divida a aula em duas.'); return; }
           K().setErr(f); arquivo = file; document.getElementById('arq-info').textContent = 'Selecionado: ' + file.name + ' (' + mb(file.size) + ')';
         };
+        f.pdf.onchange = () => {
+          const file = f.pdf.files[0]; if (!file) return;
+          if (file.type !== 'application/pdf') { f.pdf.value = ''; return K().setErr(f, 'Escolha um arquivo PDF.'); }
+          if (file.size > LIMITE_PDF) { f.pdf.value = ''; return K().setErr(f, 'Este PDF tem ' + mb(file.size) + '. O limite é 10 MB.'); }
+          K().setErr(f); pdf = file; tirarPdf = false; document.getElementById('pdf-info').textContent = 'Selecionado: ' + file.name + ' (' + mb(file.size) + ')'; document.getElementById('pdf-rm').hidden = false;
+        };
+        document.getElementById('pdf-rm').onclick = () => { pdf = null; tirarPdf = true; f.pdf.value = ''; document.getElementById('pdf-info').textContent = 'Sem PDF.'; document.getElementById('pdf-rm').hidden = true; };
       });
   }
 
@@ -351,6 +387,39 @@
       const { data: m } = await K().db.from('matriculas').select('cursos(titulo)').eq('aluno_id', alunoId).limit(1).maybeSingle();
       mostrarCredenciais(nome, email, r.senha, (m && m.cursos && m.cursos.titulo) || 'de bandagem', false);
     } catch (e) { K().toast(K().traduz(e.message), true); }
+  }
+
+  // =================== DÚVIDAS ===================
+  async function carregarDuvidas() {
+    const { db, esc, toast, traduz } = K(), box = document.getElementById('t-duvidas');
+    const [{ data: ds, error }, { data: as }, { data: cs }] = await Promise.all([
+      db.from('duvidas').select('*').order('criado_em', { ascending: false }).limit(200),
+      db.from('aulas').select('id,titulo'),
+      db.from('cursos').select('id,titulo')
+    ]);
+    if (error) return toast(traduz(error.message), true);
+    const aula = (d) => ((as || []).find((a) => a.id === d.aula_id) || {}).titulo || 'Aula';
+    const curso = (d) => ((cs || []).find((c) => c.id === d.curso_id) || {}).titulo || 'Curso';
+    const pend = (ds || []).filter((d) => !d.resposta), feitas = (ds || []).filter((d) => d.resposta);
+    const row = (d) => '<div class="item"><div class="thumb" style="color:' + (d.resposta ? '#5FE0B0' : '#FFC21A') + '"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg></div>' +
+      '<div><h3>' + esc(d.aluno_nome || 'Aluno') + (d.resposta ? '<span class="badge on">Respondida</span>' : '<span class="badge on" style="background:rgba(255,194,26,.15);color:#FFC21A">Responder</span>') + '</h3>' +
+      '<div class="meta">' + esc(curso(d)) + '. ' + esc(aula(d)) + '. ' + new Date(d.criado_em).toLocaleDateString('pt-BR') + '</div><div style="margin-top:6px;white-space:pre-line">' + esc(d.pergunta) + '</div></div>' +
+      '<div class="acts"><button class="btn sm' + (d.resposta ? '' : ' primary') + '" data-resp="' + d.id + '">' + (d.resposta ? 'Editar resposta' : 'Responder') + '</button><button class="btn sm danger" data-del-d="' + d.id + '">Excluir</button></div></div>';
+    box.innerHTML = '<div class="head"><div><h1>Dúvidas</h1><p class="muted">Perguntas que os alunos fizeram nas aulas. A resposta aparece para o aluno na aba Dúvidas da aula.</p></div></div>' +
+      '<div class="list">' + (pend.length ? pend.map(row).join('') : '<div class="empty">Nenhuma dúvida esperando resposta.</div>') + '</div>' +
+      (feitas.length ? '<h2 style="font-size:24px;margin:28px 0 8px;color:#A8A8A8">Já respondidas</h2><div class="list">' + feitas.map(row).join('') + '</div>' : '');
+    box.querySelectorAll('[data-resp]').forEach((b) => { b.onclick = () => {
+      const d = ds.find((x) => x.id === b.dataset.resp);
+      K().abrirForm('Responder ' + (d.aluno_nome || 'aluno'),
+        '<p class="muted" style="margin:0">' + esc(curso(d)) + '. ' + esc(aula(d)) + '</p><div class="panel" style="padding:16px;white-space:pre-line">' + esc(d.pergunta) + '</div>' +
+        '<label>Sua resposta<textarea name="r" maxlength="4000" style="min-height:180px">' + esc(d.resposta || '') + '</textarea></label>',
+        async (f) => { const r = f.r.value.trim(); if (!r) throw new Error('Escreva a resposta.');
+          const { error: e } = await db.from('duvidas').update({ resposta: r }).eq('id', d.id); if (e) throw e;
+          toast('Resposta enviada ao aluno.'); carregarDuvidas(); contarPendentes(); });
+    }; });
+    box.querySelectorAll('[data-del-d]').forEach((b) => { b.onclick = async () => { if (!confirm('Excluir esta dúvida?')) return;
+      const { error: e } = await db.from('duvidas').delete().eq('id', b.dataset.delD); if (e) return toast(traduz(e.message), true); toast('Dúvida excluída.'); carregarDuvidas(); contarPendentes(); }; });
+    contarPendentes();
   }
 
   // =================== CORREÇÕES ===================

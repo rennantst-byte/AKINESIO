@@ -48,3 +48,5 @@ Para tirar o acesso de alguém: `delete from public.admins where email = '...';`
 - Também aceita link do YouTube (não listado) por aula.
 - A matrícula usa a Edge Function `alunos`, que cria a conta do aluno sem enviar e-mail.
 - A nota das questões de múltipla escolha é calculada no banco; as escritas são corrigidas no painel. Com nota maior ou igual à mínima do curso, o certificado é emitido automaticamente.
+- Área do aluno: início com "continuar assistindo", anéis de progresso, conquistas com comemoração, abas Sobre/Materiais/Dúvidas, próxima aula automática e mural de avisos.
+- PDFs de apoio ficam no bucket privado `materiais` (até 10 MB). Dúvidas e avisos ficam nas tabelas `duvidas` e `avisos`; o painel tem a aba Dúvidas e o mural fica em Cursos › Aulas e atividade.

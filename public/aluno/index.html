@@ -4,54 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
 <title>Área do aluno | Kinesio Therapy</title>
 <link rel="icon" type="image/png" href="/assets/img/logo-mark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/assets/css/admin.css">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/assets/css/aluno.css">
 </head>
 <body>
 
-<div id="v-loading" class="center"><div class="spinner" aria-label="Carregando"></div></div>
+<!-- Abertura -->
+<div class="intro" id="intro" aria-hidden="true">
+<div class="intro-top"></div><div class="intro-bot"></div>
+<div class="intro-c"><img class="intro-logo" src="/assets/img/logo.png" alt=""><div class="intro-line"></div></div>
+</div>
 
-<main id="v-login" class="center" hidden>
-<form class="auth" id="f-login" novalidate>
-<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
-<h1>Área do aluno</h1>
+<div id="v-loading" class="full center"><div class="spinner" aria-label="Carregando"></div></div>
+
+<!-- Login -->
+<main id="v-login" class="login" hidden>
+<div class="login-art" aria-hidden="true"><img src="/assets/img/corda.jpg" alt=""><div class="login-shade"></div>
+<div class="login-quote"><span class="disp">Treine.</span><span class="disp">Aplique.</span><span class="disp grad">Certifique.</span></div></div>
+<div class="login-side">
+<form class="glass" id="f-login" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="login-logo">
+<h1 class="disp">Área do aluno</h1>
 <p class="muted">Entre com o e-mail e a senha que você recebeu na matrícula.</p>
 <label>E-mail<input type="email" name="email" autocomplete="username" required></label>
 <label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
 <p class="err" role="alert"></p>
-<button class="btn primary" type="submit">Entrar</button>
-<p class="muted" style="font-size:14px;text-align:center">Esqueceu a senha? Chame a Kinesio Therapy no WhatsApp para receber uma nova.</p>
-<a class="link" href="/" style="text-align:center">Voltar para o site</a>
+<button class="btn primary big" type="submit">Entrar</button>
+<p class="muted small center-t">Esqueceu a senha? Chame a Kinesio Therapy no WhatsApp para receber uma nova.</p>
+<a class="link center-t" href="/">Voltar para o site</a>
 </form>
+</div>
 </main>
 
-<main id="v-setpass" class="center" hidden>
-<form class="auth" id="f-setpass" novalidate>
-<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
-<h1>Crie sua senha</h1>
+<!-- Definir senha -->
+<main id="v-setpass" class="full center" hidden>
+<form class="glass" id="f-setpass" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="login-logo">
+<h1 class="disp">Crie sua senha</h1>
 <p class="muted">Troque a senha provisória por uma só sua: pelo menos 8 caracteres, com letras maiúsculas, minúsculas e números.</p>
 <label>Nova senha<input type="password" name="senha" autocomplete="new-password" minlength="8" required></label>
 <label>Repita a senha<input type="password" name="senha2" autocomplete="new-password" minlength="8" required></label>
 <p class="err" role="alert"></p>
-<button class="btn primary" type="submit">Salvar senha</button>
-<button class="link" type="button" id="skip-pass">Agora não</button>
+<button class="btn primary big" type="submit">Salvar senha</button>
+<button class="link center-t" type="button" id="skip-pass">Agora não</button>
 </form>
 </main>
 
+<!-- App -->
 <div id="v-app" hidden>
-<header class="bar">
-<div class="bar-in">
-<a href="/" class="brand"><img src="/assets/img/logo-mark.png" alt=""><span>Kinesio Therapy</span><em>Aluno</em></a>
-<nav class="tabs" style="margin-right:auto"><button id="nav-cursos" aria-selected="true">Meus cursos</button></nav>
-<div class="who"><span id="who" class="muted"></span><button class="btn sm" id="btn-senha">Trocar senha</button><button class="btn sm" data-logout>Sair</button></div>
+<header class="top">
+<div class="top-in">
+<button class="brand" data-nav="inicio"><img src="/assets/img/logo-mark.png" alt=""><span>Kinesio Therapy</span></button>
+<nav class="nav" aria-label="Área do aluno">
+<button data-nav="inicio" aria-current="page">Início</button>
+<button data-nav="conquistas">Conquistas</button>
+</nav>
+<div class="me">
+<span class="avatar" id="avatar" aria-hidden="true"></span>
+<button class="btn ghost sm" id="btn-senha">Trocar senha</button>
+<button class="btn ghost sm" data-logout>Sair</button>
+</div>
 </div>
 </header>
-<main class="page" id="conteudo"></main>
+<main id="conteudo" class="page"></main>
+</div>
+
+<!-- Comemoração -->
+<div class="celebra" id="celebra" hidden>
+<canvas id="confete" aria-hidden="true"></canvas>
+<div class="celebra-card" role="dialog" aria-modal="true" aria-labelledby="cel-t">
+<div class="medal-big" id="cel-medal" aria-hidden="true"></div>
+<span class="muted small">Conquista desbloqueada</span>
+<h2 class="disp" id="cel-t"></h2>
+<p class="muted" id="cel-d"></p>
+<div id="cel-extra" class="cel-extra"></div>
+<button class="btn primary big" id="cel-ok">Continuar</button>
+</div>
 </div>
 
 <div class="toast" id="toast" role="status" hidden></div>
