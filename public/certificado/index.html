@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Certificado | Kinesio Therapy</title>
+<link rel="icon" type="image/png" href="/assets/img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/admin.css">
+<style>
+.tools{max-width:1100px;margin:0 auto;padding:24px;display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+.wrapc{padding:0 24px 48px;display:flex;justify-content:center}
+.cert{width:min(1100px,100%);aspect-ratio:297/210;background:#0B0B0B;color:#F2F2F2;border-radius:6px;position:relative;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.1),0 40px 100px rgba(0,0,0,.6);container-type:inline-size}
+.cert .tape{position:absolute;left:-5%;width:110%;height:2.2cqw;background:linear-gradient(90deg,#FFC21A,#F7801E 18%,#E8263A 36%,#8A2BE2 56%,#1F6FE5 76%,#1FC8E6)}
+.cert .t1{top:5cqw;transform:rotate(-3deg)}.cert .t2{bottom:5cqw;transform:rotate(-3deg);opacity:.9}
+.cert .in{position:absolute;inset:9cqw 8cqw;display:flex;flex-direction:column;justify-content:center;gap:1.4cqw}
+.cert .logo{position:absolute;right:8cqw;top:9.5cqw;width:13cqw}
+.cert .lbl{font:500 1.5cqw 'Instrument Sans',sans-serif;color:#A8A8A8;letter-spacing:.02em}
+.cert h1{font:900 6.4cqw/0.95 'Big Shoulders Display',sans-serif;margin:0}
+.cert .nome{font:italic 5.2cqw/1.05 'Instrument Serif',serif;margin:.6cqw 0;color:#fff}
+.cert p{font:400 1.75cqw/1.5 'Instrument Sans',sans-serif;margin:0;max-width:62cqw;color:#D6D6D6}
+.cert .foot{display:flex;gap:5cqw;margin-top:2cqw;font:500 1.35cqw 'Instrument Sans',sans-serif;color:#A8A8A8}
+.cert .foot b{display:block;font:600 1.7cqw 'Instrument Sans',sans-serif;color:#F2F2F2;margin-top:.3cqw}
+.sig{margin-top:2.4cqw;width:24cqw;border-top:1px solid rgba(255,255,255,.4);padding-top:.6cqw;font:500 1.35cqw 'Instrument Sans',sans-serif;color:#BDBDBD}
+.valid{display:inline-flex;align-items:center;gap:8px;color:#5FE0B0;font-weight:600}
+@media print{
+  @page{size:A4 landscape;margin:0}
+  html,body{background:#0B0B0B}
+  .tools,.toast{display:none!important}
+  .wrapc{padding:0}
+  .cert{width:297mm;height:210mm;aspect-ratio:auto;border-radius:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="tools">
+<a href="/" class="brand" style="text-decoration:none;display:flex;align-items:center;gap:10px"><img src="/assets/img/logo-mark.png" alt="" style="width:36px"><span style="font-family:'Big Shoulders Display';font-weight:900;font-size:22px">Validação de certificado</span></a>
+<div id="acts" style="display:flex;gap:8px;flex-wrap:wrap" hidden>
+<span class="valid"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Certificado válido</span>
+<button class="btn sm" id="copiar">Copiar link</button>
+<button class="btn sm primary" id="imprimir">Baixar PDF</button>
+</div>
+</div>
+
+<div class="wrapc" id="saida">
+<form class="auth" id="f-val" novalidate style="margin-top:40px">
+<h1>Validar certificado</h1>
+<p class="muted">Digite o código que aparece no certificado, no formato XXXX-XXXX-XXXX.</p>
+<label>Código<input name="codigo" autocomplete="off" required style="text-transform:uppercase"></label>
+<p class="err" role="alert"></p>
+<button class="btn primary" type="submit">Validar</button>
+</form>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/config.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const cfg = window.KT_CONFIG;
+  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, { auth: { persistSession: false } });
+  async function buscar(codigo) {
+    const { data, error } = await db.rpc('validar_certificado', { p_codigo: codigo });
+    if (error) return { erro: 'Não foi possível consultar agora. Tente de novo.' };
+    if (!data || !data.length) return { erro: 'Nenhum certificado encontrado com esse código. Confira se digitou certo.' };
+    return { c: data[0] };
+  }
+  function mostrar(c) {
+    const data = new Date(c.emitido_em).toLocaleDateString('pt-BR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const nota = Number(c.nota).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+    document.title = 'Certificado de ' + c.aluno_nome + ' | Kinesio Therapy';
+    $('#saida').innerHTML = '<article class="cert" aria-label="Certificado"><div class="tape t1"></div><div class="tape t2"></div>' +
+      '<img class="logo" src="/assets/img/logo.png" alt="Kinesio Therapy">' +
+      '<div class="in"><span class="lbl">Kinesio Therapy certifica que</span>' +
+      '<div class="nome">' + esc(c.aluno_nome) + '</div>' +
+      '<p>concluiu o curso <strong style="color:#fff">' + esc(c.curso_titulo) + '</strong>' + (c.carga_horaria ? ', com carga horária de ' + c.carga_horaria + ' horas' : '') + ', e foi aprovado na avaliação final com nota ' + nota + '.</p>' +
+      '<div class="foot"><span>Data de emissão<b>' + esc(data) + '</b></span><span>Código de verificação<b>' + esc(c.codigo) + '</b></span><span>Validar em<b>' + esc(location.host) + '/certificado</b></span></div>' +
+      '<div class="sig">Kinesio Therapy</div></div></article>';
+    $('#acts').hidden = false;
+  }
+  $('#imprimir').addEventListener('click', () => window.print());
+  $('#copiar').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(location.href); const t = $('#toast'); t.textContent = 'Link copiado.'; t.hidden = false; setTimeout(() => { t.hidden = true; }, 2500); } catch (e) {}
+  });
+  $('#f-val').addEventListener('submit', async (e) => {
+    e.preventDefault(); const f = e.target, cod = f.codigo.value.trim().toUpperCase();
+    if (!cod) { f.querySelector('.err').textContent = 'Digite o código.'; return; }
+    const r = await buscar(cod);
+    if (r.erro) { f.querySelector('.err').textContent = r.erro; return; }
+    history.replaceState(null, '', '?c=' + encodeURIComponent(r.c.codigo)); mostrar(r.c);
+  });
+  const cod = new URLSearchParams(location.search).get('c');
+  if (cod) buscar(cod).then((r) => { if (r.c) mostrar(r.c); else { $('#f-val').codigo.value = cod; $('#f-val .err').textContent = r.erro; } });
+})();
+</script>
+</body>
+</html>

@@ -22,7 +22,7 @@ label small{color:#8F8F8F;font-weight:400;font-size:13px}
 input,select,textarea{width:100%;min-height:44px;padding:10px 14px;border:0;border-radius:12px;background:#161616;color:#F2F2F2;font:400 16px 'Instrument Sans',sans-serif;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1)}
 textarea{min-height:110px;resize:vertical}
 input[type=color]{padding:4px;width:52px;min-width:52px;cursor:pointer}
-input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#1FC8E6}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;min-height:0;padding:0;flex:none;accent-color:#1FC8E6;box-shadow:none}
 .check{flex-direction:row;align-items:center;gap:10px}
 .err{color:#FF8A96;font-size:14px;margin:0;min-height:0}.err:empty,.ok:empty{display:none}
 .ok{color:#5FE0B0;font-size:14px;margin:0}
@@ -40,6 +40,8 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:#1FC8E6}
 .tabs button{min-height:40px;padding:0 14px;border:0;border-radius:999px;background:transparent;color:#A8A8A8;font:600 15px 'Instrument Sans',sans-serif;cursor:pointer}
 .tabs button[aria-selected=true]{background:#F2F2F2;color:#000}
 .who{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.who span{font-size:13px;margin-right:4px}
+@media (max-width:1400px){.who span{display:none}}
+.tabs button .badge{margin-left:6px}
 
 .page{max-width:1100px;margin:0 auto;padding:32px 24px 80px}
 .head{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:24px}

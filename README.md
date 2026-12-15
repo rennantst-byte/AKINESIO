@@ -1,9 +1,11 @@
-# Kinesio Therapy: site e painel
+# Kinesio Therapy: site, painel e área do aluno
 
 Site da Kinesio Therapy (aplicação de bandagem para atletas, loja, eventos e curso) e painel do proprietário em `/admin`.
 
 - **Site:** `index.html`, sem build. Lê produtos, eventos e informações do Supabase.
 - **Painel:** `admin/index.html`, com login. Cadastra e edita produtos (com foto e cores), eventos e informações (WhatsApp, Instagram, preços do curso).
+- **Área do aluno:** `aluno/index.html`. Aulas em vídeo, progresso, atividade final e certificado.
+- **Certificado:** `certificado/index.html?c=CODIGO`. Mostra, imprime em PDF e valida o certificado.
 - **Banco:** Supabase, projeto "Kinesio Therapy" (organização ARKINESIO).
 
 ## Publicar no Cloudflare
@@ -38,3 +40,11 @@ Para tirar o acesso de alguém: `delete from public.admins where email = '...';`
 - Visitantes só leem produtos ativos, eventos ativos e as informações gerais.
 - Só usuários listados em `public.admins` podem criar, editar ou excluir, e enviar fotos.
 - Nunca coloque a chave `service_role` neste repositório.
+
+## Treinamento
+
+- No painel: **Cursos** (módulos, aulas, vídeos e atividade final), **Alunos** (matrícula com senha provisória) e **Correções**.
+- Vídeos enviados ficam no bucket privado `aulas` (até 50 MB por arquivo no plano gratuito, 1 GB no total). O aluno assiste por link temporário.
+- Também aceita link do YouTube (não listado) por aula.
+- A matrícula usa a Edge Function `alunos`, que cria a conta do aluno sem enviar e-mail.
+- A nota das questões de múltipla escolha é calculada no banco; as escritas são corrigidas no painel. Com nota maior ou igual à mínima do curso, o certificado é emitido automaticamente.

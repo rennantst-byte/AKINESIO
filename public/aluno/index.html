@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Área do aluno | Kinesio Therapy</title>
+<link rel="icon" type="image/png" href="/assets/img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/admin.css">
+<link rel="stylesheet" href="/assets/css/aluno.css">
+</head>
+<body>
+
+<div id="v-loading" class="center"><div class="spinner" aria-label="Carregando"></div></div>
+
+<main id="v-login" class="center" hidden>
+<form class="auth" id="f-login" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Área do aluno</h1>
+<p class="muted">Entre com o e-mail e a senha que você recebeu na matrícula.</p>
+<label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+<label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+<p class="err" role="alert"></p>
+<button class="btn primary" type="submit">Entrar</button>
+<p class="muted" style="font-size:14px;text-align:center">Esqueceu a senha? Chame a Kinesio Therapy no WhatsApp para receber uma nova.</p>
+<a class="link" href="/" style="text-align:center">Voltar para o site</a>
+</form>
+</main>
+
+<main id="v-setpass" class="center" hidden>
+<form class="auth" id="f-setpass" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Crie sua senha</h1>
+<p class="muted">Troque a senha provisória por uma só sua, com pelo menos 8 caracteres.</p>
+<label>Nova senha<input type="password" name="senha" autocomplete="new-password" minlength="8" required></label>
+<label>Repita a senha<input type="password" name="senha2" autocomplete="new-password" minlength="8" required></label>
+<p class="err" role="alert"></p>
+<button class="btn primary" type="submit">Salvar senha</button>
+<button class="link" type="button" id="skip-pass">Agora não</button>
+</form>
+</main>
+
+<div id="v-app" hidden>
+<header class="bar">
+<div class="bar-in">
+<a href="/" class="brand"><img src="/assets/img/logo-mark.png" alt=""><span>Kinesio Therapy</span><em>Aluno</em></a>
+<nav class="tabs" style="margin-right:auto"><button id="nav-cursos" aria-selected="true">Meus cursos</button></nav>
+<div class="who"><span id="who" class="muted"></span><button class="btn sm" id="btn-senha">Trocar senha</button><button class="btn sm" data-logout>Sair</button></div>
+</div>
+</header>
+<main class="page" id="conteudo"></main>
+</div>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/aluno.js"></script>
+</body>
+</html>

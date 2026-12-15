@@ -87,12 +87,13 @@
   // ---------- Abas ----------
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => {
     $$('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
-    ['produtos', 'eventos', 'info'].forEach((t) => { $('#t-' + t).hidden = t !== b.dataset.tab; });
+    $$('[role=tabpanel]').forEach((p) => { p.hidden = p.id !== 't-' + b.dataset.tab; });
+    if (window.KTA_aba) window.KTA_aba(b.dataset.tab);
   }));
 
   // ---------- Dados ----------
   let produtos = [], eventos = [], config = {};
-  async function carregarTudo() { await Promise.all([carregarProdutos(), carregarEventos(), carregarConfig()]); }
+  async function carregarTudo() { await Promise.all([carregarProdutos(), carregarEventos(), carregarConfig()]); if (window.KTA_iniciar) window.KTA_iniciar(); }
   async function carregarProdutos() {
     const { data, error } = await db.from('produtos').select('*').order('ordem').order('criado_em');
     if (error) return toast(traduz(error.message), true);
@@ -291,7 +292,7 @@
   $('#f-sheet').addEventListener('submit', async (e) => {
     e.preventDefault(); if (!editando) return;
     const f = e.target, btn = $('#sheet-save'); setErr(f); busy(btn, true);
-    try { if (editando.tipo === 'produto') await salvarProduto(f); else await salvarEvento(f); busy(btn, false); fecharSheet(); }
+    try { if (editando.tipo === 'produto') await salvarProduto(f); else if (editando.tipo === 'evento') await salvarEvento(f); else await editando.onSave(f); busy(btn, false); fecharSheet(); }
     catch (err) { busy(btn, false); setErr(f, traduz(err.message)); }
   });
 
@@ -315,6 +316,13 @@
     if (error) return setErr(f, traduz(error.message));
     toast('Informações salvas. O site já usa os novos dados.'); carregarConfig();
   });
+
+  // ---------- Ponte para o módulo de cursos ----------
+  window.KTA = {
+    db, $, $$, esc, toast, busy, setErr, traduz, parsePreco, precoTxt,
+    abrirForm: (titulo, html, onSave, depois) => { editando = { tipo: 'custom', onSave }; $('#sheet-title').textContent = titulo; $('#sheet-body').innerHTML = html; if (depois) depois($('#f-sheet')); abrirSheet(); },
+    fecharForm: () => fecharSheet()
+  };
 
   // ---------- Início ----------
   (async () => {

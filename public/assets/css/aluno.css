@@ -1,0 +1,33 @@
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ccard{display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:20px;background:#121212;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);text-align:left;color:#F2F2F2;border:0;cursor:pointer;font:inherit;transition:translate .25s cubic-bezier(.2,0,0,1),box-shadow .25s}
+.ccard:hover{translate:0 -3px;box-shadow:inset 0 0 0 1px rgba(31,200,230,.4)}
+.ccard h3{margin:0;font-family:'Big Shoulders Display';font-weight:900;font-size:30px;line-height:1}
+.bar-prog{height:8px;border-radius:4px;background:#222;overflow:hidden}
+.bar-prog span{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#FFC21A,#E8263A,#8A2BE2,#1FC8E6);transition:width .6s cubic-bezier(.2,0,0,1)}
+.prog-txt{font-size:14px;color:#A8A8A8;font-variant-numeric:tabular-nums}
+
+.curso{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.player{border-radius:16px;overflow:hidden;background:#000;aspect-ratio:16/9;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.player video,.player iframe{width:100%;height:100%;display:block;border:0;background:#000}
+.player .vazio{height:100%;display:flex;align-items:center;justify-content:center;color:#8F8F8F;text-align:center;padding:24px}
+.aula-info{margin-top:18px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:start}
+.aula-info h2{font-size:36px}
+.side{background:#121212;border-radius:16px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);padding:18px;position:sticky;top:84px;max-height:calc(100vh - 110px);overflow-y:auto}
+.mod{margin-top:16px}.mod:first-of-type{margin-top:10px}
+.mod-t{font-size:13px;font-weight:600;color:#A8A8A8;margin:0 0 6px}
+.lesson{width:100%;display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px;border:0;border-radius:10px;background:transparent;color:#D8D8D8;font:500 15px 'Instrument Sans',sans-serif;text-align:left;cursor:pointer;min-height:44px}
+.lesson:hover{background:#1A1A1A}
+.lesson[aria-current="true"]{background:#1E1E1E;color:#fff;box-shadow:inset 3px 0 0 #1FC8E6}
+.lesson .ck{width:22px;height:22px;border-radius:50%;box-shadow:inset 0 0 0 2px #3A3A3A;display:flex;align-items:center;justify-content:center}
+.lesson.done .ck{background:#1FC8E6;box-shadow:none;color:#000}
+.lesson small{color:#8F8F8F;font-variant-numeric:tabular-nums}
+.final{margin-top:18px;width:100%}
+.quest{background:#121212;border-radius:16px;padding:22px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);display:flex;flex-direction:column;gap:12px}
+.quest h3{margin:0;font-size:18px;font-weight:600;line-height:1.4}
+.opt{flex-direction:row;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#171717;cursor:pointer;font-size:15px;color:#E8E8E8;min-height:44px}
+.opt:hover{background:#1E1E1E}
+.opt input{width:18px;height:18px;accent-color:#1FC8E6;min-height:0}
+.result{padding:28px;border-radius:20px;background:#121212;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.result .nota{font-family:'Big Shoulders Display';font-weight:900;font-size:72px;line-height:1;font-variant-numeric:tabular-nums}
+.pts{font-size:13px;color:#A8A8A8}
+@media (max-width:900px){.curso{grid-template-columns:1fr}.side{position:static;max-height:none}}
