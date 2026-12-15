@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Painel | Kinesio Therapy</title>
+<link rel="icon" type="image/png" href="/assets/img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/admin.css">
+</head>
+<body>
+
+<div id="v-loading" class="center"><div class="spinner" aria-label="Carregando"></div></div>
+
+<!-- Login -->
+<main id="v-login" class="center" hidden>
+<form class="auth" id="f-login" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Entrar no painel</h1>
+<p class="muted">Área do proprietário para editar produtos, eventos e informações do site.</p>
+<label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+<label>Senha<input type="password" name="senha" autocomplete="current-password" required></label>
+<p class="err" role="alert"></p>
+<button class="btn primary" type="submit">Entrar</button>
+<button class="link" type="button" data-view="forgot">Esqueci minha senha</button>
+</form>
+</main>
+
+<!-- Esqueci -->
+<main id="v-forgot" class="center" hidden>
+<form class="auth" id="f-forgot" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Redefinir senha</h1>
+<p class="muted">Digite o e-mail do painel. Vamos enviar um link para você criar uma senha nova.</p>
+<label>E-mail<input type="email" name="email" autocomplete="username" required></label>
+<p class="err" role="alert"></p>
+<p class="ok" role="status"></p>
+<button class="btn primary" type="submit">Enviar link</button>
+<button class="link" type="button" data-view="login">Voltar para o login</button>
+</form>
+</main>
+
+<!-- Definir senha (convite ou redefinição) -->
+<main id="v-setpass" class="center" hidden>
+<form class="auth" id="f-setpass" novalidate>
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Crie sua senha</h1>
+<p class="muted">Use pelo menos 8 caracteres. Você vai usar essa senha para entrar no painel.</p>
+<label>Nova senha<input type="password" name="senha" autocomplete="new-password" minlength="8" required></label>
+<label>Repita a senha<input type="password" name="senha2" autocomplete="new-password" minlength="8" required></label>
+<p class="err" role="alert"></p>
+<button class="btn primary" type="submit">Salvar senha e entrar</button>
+</form>
+</main>
+
+<!-- Sem permissão -->
+<main id="v-denied" class="center" hidden>
+<div class="auth">
+<img src="/assets/img/logo.png" alt="Kinesio Therapy" class="auth-logo">
+<h1>Acesso não liberado</h1>
+<p class="muted">Você entrou como <strong id="denied-email"></strong>, mas esta conta ainda não tem permissão para editar o site. Peça ao responsável técnico para liberar o seu e-mail.</p>
+<button class="btn" type="button" data-logout>Sair</button>
+</div>
+</main>
+
+<!-- Painel -->
+<div id="v-app" hidden>
+<header class="bar">
+<div class="bar-in">
+<a href="/" class="brand"><img src="/assets/img/logo-mark.png" alt=""><span>Kinesio Therapy</span><em>Painel</em></a>
+<nav class="tabs" role="tablist" aria-label="Seções do painel">
+<button role="tab" data-tab="produtos" aria-selected="true">Produtos</button>
+<button role="tab" data-tab="eventos" aria-selected="false">Eventos</button>
+<button role="tab" data-tab="info" aria-selected="false">Informações</button>
+</nav>
+<div class="who"><span id="who-email" class="muted"></span><a class="btn sm" href="/" target="_blank" rel="noopener">Ver site</a><button class="btn sm" data-logout>Sair</button></div>
+</div>
+</header>
+
+<main class="page">
+<!-- Produtos -->
+<section id="t-produtos" role="tabpanel">
+<div class="head"><div><h1>Produtos</h1><p class="muted">O que aparece na loja do site. Produtos pausados ficam escondidos dos clientes.</p></div><button class="btn primary" data-new="produto">Novo produto</button></div>
+<div id="list-produtos" class="list"></div>
+</section>
+
+<!-- Eventos -->
+<section id="t-eventos" role="tabpanel" hidden>
+<div class="head"><div><h1>Eventos</h1><p class="muted">Provas e turmas que aparecem na agenda do site. Datas que já passaram somem do site sozinhas.</p></div><button class="btn primary" data-new="evento">Novo evento</button></div>
+<div id="list-eventos" class="list"></div>
+</section>
+
+<!-- Informações -->
+<section id="t-info" role="tabpanel" hidden>
+<div class="head"><div><h1>Informações</h1><p class="muted">Contato, redes sociais e valores do curso usados em todo o site.</p></div></div>
+<form id="f-info" class="panel" novalidate>
+<h2>Contato</h2>
+<div class="two">
+<label>WhatsApp (com DDD)<input name="whatsapp" inputmode="tel" placeholder="(85) 99999-9999"><small>Recebe os pedidos da loja e os agendamentos.</small></label>
+<label>Instagram<input name="instagram" placeholder="@seuperfil"></label>
+<label>Cidade / estado<input name="cidade" placeholder="Fortaleza, CE"></label>
+<label>CNPJ<input name="cnpj" placeholder="Opcional"></label>
+</div>
+<h2>Curso</h2>
+<div class="two">
+<label>Preço do curso online<input name="curso_online_preco" inputmode="decimal" placeholder="Ex.: 297,00"><small>Deixe vazio para mostrar "Consulte".</small></label>
+<label>Preço do curso presencial<input name="curso_presencial_preco" inputmode="decimal" placeholder="Ex.: 450,00"></label>
+<label>Parcelamento<input name="curso_parcelas" placeholder="Ex.: 12x de R$ 29,70"></label>
+<label>Link de compra do curso online<input name="curso_online_link" type="url" placeholder="https://… (Hotmart, Kiwify…)"><small>Sem link, o botão leva para o WhatsApp.</small></label>
+</div>
+<p class="err" role="alert"></p>
+<div class="actions"><button class="btn primary" type="submit">Salvar informações</button></div>
+</form>
+</section>
+</main>
+</div>
+
+<!-- Formulário lateral -->
+<div class="sheet-bg" id="sheet-bg" hidden></div>
+<aside class="sheet" id="sheet" aria-hidden="true" aria-labelledby="sheet-title">
+<form id="f-sheet" novalidate>
+<div class="sheet-head"><h2 id="sheet-title">Produto</h2><button type="button" class="btn icon" data-close-sheet aria-label="Fechar"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+<div class="sheet-body" id="sheet-body"></div>
+<div class="sheet-foot"><p class="err" role="alert"></p><div class="actions"><button type="button" class="btn" data-close-sheet>Cancelar</button><button type="submit" class="btn primary" id="sheet-save">Salvar</button></div></div>
+</form>
+</aside>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>
