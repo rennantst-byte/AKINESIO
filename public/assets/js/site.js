@@ -1,5 +1,11 @@
 (() => {
   'use strict';
+  // Links de convite e de redefinição de senha do Supabase chegam na página inicial:
+  // repassa para o painel, que sabe criar a senha.
+  if (/(access_token|type=(invite|recovery|signup|magiclink)|error_description)/.test(location.hash + location.search)) {
+    location.replace('/admin/' + location.search + location.hash);
+    return;
+  }
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
