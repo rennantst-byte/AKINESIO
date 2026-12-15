@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
   // Módulo de treinamento do painel: cursos, aulas, vídeos, atividade, alunos e correções.
   const LIMITE_VIDEO = 50 * 1024 * 1024;          // limite por arquivo no plano gratuito
   const LIMITE_TOTAL = 1024 * 1024 * 1024;        // 1 GB de armazenamento no plano gratuito
@@ -216,7 +217,7 @@
         const antigo = video_path;
         if (!usarYt && arquivo) {
           const ext = (arquivo.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
-          const path = c.id + '/' + crypto.randomUUID() + '.' + ext;
+          const path = c.id + '/' + uid() + '.' + ext;
           const pr = document.getElementById('prog'); pr.hidden = false;
           const btn = document.getElementById('sheet-save');
           await enviarVideo(arquivo, path, (p) => { pr.firstChild.style.width = Math.round(p * 100) + '%'; btn.textContent = 'Enviando ' + Math.round(p * 100) + '%'; });
@@ -227,7 +228,7 @@
         const pdfAntigo = material_path;
         if (tirarPdf) { material_path = null; material_nome = null; }
         if (pdf) {
-          const pp = c.id + '/' + crypto.randomUUID() + '.pdf';
+          const pp = c.id + '/' + uid() + '.pdf';
           const { error: pe } = await db.storage.from('materiais').upload(pp, pdf, { contentType: 'application/pdf' });
           if (pe) throw new Error('Não foi possível enviar o PDF: ' + pe.message);
           material_path = pp; material_nome = pdf.name.replace(/[^\w.\- ()À-ú]/g, '_').slice(0, 120);

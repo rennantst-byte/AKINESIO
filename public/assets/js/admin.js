@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join(''));
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,17 +173,24 @@
       '<label>Preço (R$)<input name="preco" inputmode="decimal" required value="' + esc(p ? precoTxt(p.preco) : '') + '" placeholder="Ex.: 49,90"></label></div>' +
       '<label>Descrição<textarea name="descricao" maxlength="800" placeholder="O que é, para que serve, tamanho…">' + esc(p ? p.descricao : '') + '</textarea></label>' +
       '<div><div class="legend">Foto (opcional)</div><div class="photo" style="margin-top:6px"><div class="prev" id="foto-prev">' + (fotoAtual ? '<img src="' + esc(fotoAtual) + '" alt="">' : 'Sem foto: o site mostra o rolo colorido') + '</div>' +
-      '<div style="display:flex;flex-direction:column;gap:8px"><label class="btn sm" style="flex-direction:row;color:#F2F2F2">Escolher foto<input type="file" name="foto" accept="image/jpeg,image/png,image/webp" hidden></label>' +
-      '<button type="button" class="btn sm" id="foto-rm"' + (fotoAtual ? '' : ' hidden') + '>Remover foto</button><small class="muted">JPG, PNG ou WebP até 5 MB.</small></div></div></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px"><label class="btn sm" style="position:relative;flex-direction:row;color:#F2F2F2">Escolher foto<input type="file" name="foto" accept="image/*,.heic,.heif" style="position:absolute;opacity:0;width:1px;height:1px"></label>' +
+      '<button type="button" class="btn sm" id="foto-rm"' + (fotoAtual ? '' : ' hidden') + '>Remover foto</button><small class="muted" id="foto-info">Qualquer foto do celular ou computador. O sistema ajusta o tamanho e o enquadramento para você.</small></div></div></div>' +
       '<div><div class="legend">Cores</div><div class="cores" id="cores" style="margin-top:6px">' + cores.map(linhaCor).join('') + '</div>' +
       '<button type="button" class="btn sm" id="add-cor" style="margin-top:8px">Adicionar cor</button></div>' +
       '<div class="two"><label>Ordem na loja<input name="ordem" type="number" step="1" value="' + (p ? p.ordem : produtos.length + 1) + '"><small>Menor número aparece primeiro.</small></label>' +
       '<label class="check" style="align-self:center"><input type="checkbox" name="ativo"' + (!p || p.ativo ? ' checked' : '') + '> Mostrar na loja</label></div>';
     const f = $('#f-sheet');
-    f.foto.addEventListener('change', () => {
-      const file = f.foto.files[0]; if (!file) return;
-      if (file.size > 5 * 1024 * 1024) { f.foto.value = ''; return setErr(f, 'A foto passa de 5 MB. Escolha uma menor.'); }
-      setErr(f); novaFoto = file; $('#foto-prev').innerHTML = '<img src="' + URL.createObjectURL(file) + '" alt="">'; $('#foto-rm').hidden = false;
+    f.foto.addEventListener('change', async () => {
+      const file = f.foto.files[0]; f.foto.value = ''; if (!file) return;
+      setErr(f);
+      try {
+        const pronta = await window.KTImg.editar(file, 'Ajustar foto do produto');
+        if (!pronta) return;
+        novaFoto = pronta;
+        $('#foto-prev').innerHTML = '<img src="' + URL.createObjectURL(pronta) + '" alt="">';
+        $('#foto-rm').hidden = false;
+        $('#foto-info').textContent = 'Foto ajustada: 1200 x 900, ' + (pronta.size / 1024).toFixed(0) + ' KB.';
+      } catch (err) { setErr(f, err.message); }
     });
     $('#foto-rm').addEventListener('click', () => { novaFoto = null; fotoAtual = null; f.foto.value = ''; $('#foto-prev').textContent = 'Sem foto: o site mostra o rolo colorido'; $('#foto-rm').hidden = true; });
     $('#add-cor').addEventListener('click', () => { $('#cores').insertAdjacentHTML('beforeend', linhaCor({ nome: '', cor: '#1A1A1A' })); });
@@ -193,7 +201,7 @@
 
   async function subirFoto(file) {
     const ext = ({ 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' })[file.type] || 'jpg';
-    const path = crypto.randomUUID() + '.' + ext;
+    const path = uid() + '.' + ext;
     const { error } = await db.storage.from('produtos').upload(path, file, { contentType: file.type, cacheControl: '31536000' });
     if (error) throw error;
     return db.storage.from('produtos').getPublicUrl(path).data.publicUrl;

@@ -114,6 +114,8 @@
   const rollHtml = (c, size, hole, cls) => '<span class="roll ' + (cls || '') + '" aria-hidden="true" style="width:' + size + 'px;height:' + size + 'px;background:radial-gradient(circle,' + (hole || '#000') + ' 0 27%,#2A2A2A 28% 31%,transparent 32%),' + fillOf(c) + '"></span>';
   const coresDe = (p) => (Array.isArray(p.cores) && p.cores.length ? p.cores : [{ nome: 'Padrão', cor: 'spectrum' }]);
   const fotoOk = (u) => /^https:\/\//.test(u || '');
+  // foto de qualquer formato: aparece inteira, com o fundo preenchido pela própria foto desfocada
+  const fotoHtml = (u, alt, cls) => '<span class="fotobox ' + (cls || '') + '"><img class="fb-bg" src="' + esc(u) + '" alt="" aria-hidden="true" loading="lazy"><img class="fb-img" src="' + esc(u) + '" alt="' + esc(alt) + '" loading="lazy"></span>';
 
   // ---------- Loja ----------
   const CATS = ['Todos', 'Bandagens', 'Kits', 'Acessórios'];
@@ -132,7 +134,7 @@
     grid.className = 'grid' + (animate ? (S.catN % 2 ? ' gA' : ' gB') : '');
     grid.innerHTML = list.map((p, k) => {
       const cores = coresDe(p), ci = Math.min(S.sel[p.id] || 0, cores.length - 1), n = qtyInCart(p.id);
-      const visual = fotoOk(p.foto_url) ? '<img class="foto" src="' + esc(p.foto_url) + '" alt="" loading="lazy">' : rollHtml(cores[ci].cor, 96, '#000', 'spin');
+      const visual = fotoOk(p.foto_url) ? fotoHtml(p.foto_url, '') : rollHtml(cores[ci].cor, 96, '#000', 'spin');
       const sws = cores.length > 1 ? cores.map((c, i) => '<button class="sw" data-sw="' + esc(p.id) + '" data-i="' + i + '" aria-label="Cor ' + esc(c.nome) + '" title="' + esc(c.nome) + '" aria-pressed="' + (i === ci) + '"><span style="background:' + fillOf(c.cor) + '"></span></button>').join('') : '';
       return '<article class="st" style="--d:' + (k + 2) + '"><div class="tilt card">' +
         '<button class="qv" data-qv="' + esc(p.id) + '" aria-label="Ver detalhes de ' + esc(p.nome) + '">' + visual + '<span class="tag">Ver detalhes</span><span class="cat">' + esc(p.categoria) + '</span></button>' +
@@ -218,7 +220,7 @@
   function renderModal() {
     const p = S.produtos.find((x) => x.id === S.qv); if (!p) return;
     const cores = coresDe(p), col = cores[S.qvColor];
-    const visual = fotoOk(p.foto_url) ? '<img src="' + esc(p.foto_url) + '" alt="' + esc(p.nome) + '" style="width:100%;height:100%;object-fit:cover;border-radius:24px 0 0 24px">' : rollHtml(col.cor, 260, '#111', 'rot');
+    const visual = fotoOk(p.foto_url) ? fotoHtml(p.foto_url, p.nome, 'modal') : rollHtml(col.cor, 260, '#111', 'rot');
     const sws = cores.length > 1 ? '<div><div class="dim" style="font-size:14px;margin-bottom:8px">Cor: <span style="color:#F2F2F2">' + esc(col.nome) + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap">' +
       cores.map((c, i) => '<button class="btn sw lg" data-msw="' + i + '" aria-label="Cor ' + esc(c.nome) + '" aria-pressed="' + (i === S.qvColor) + '"><span style="background:' + fillOf(c.cor) + '"></span></button>').join('') + '</div></div>' : '';
     $('#modal-box').innerHTML =
