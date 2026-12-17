@@ -25,9 +25,10 @@
   async function lista() {
     const { db, esc, toast, traduz } = K();
     aberto = null;
-    const [{ data, error }, { data: ins }] = await Promise.all([
+    const [{ data, error }, { data: ins }, { data: gsAll }] = await Promise.all([
       db.from('eventos').select('*').order('data', { ascending: false }),
-      db.from('inscricoes').select('evento_id,status,valor,checkin_em')
+      db.from('inscricoes').select('evento_id,status,valor,checkin_em'),
+      db.from('ingressos').select('evento_id').eq('ativo', true)
     ]);
     if (error) return toast(traduz(error.message), true);
     eventos = data || [];
@@ -35,7 +36,7 @@
     const row = (e, passado) => {
       const is = (ins || []).filter((i) => i.evento_id === e.id), pagos = is.filter((i) => i.status === 'pago'), pend = is.filter((i) => i.status === 'pendente');
       const total = pagos.reduce((a, i) => a + Number(i.valor), 0), [y, m, d] = e.data.split('-');
-      const st = passado ? '<span class="badge off">Já passou</span>' : !e.ativo ? '<span class="badge off">Oculto</span>' : e.inscricoes_abertas ? '<span class="badge on">Inscrições abertas</span>' : '<span class="badge off">Sem inscrição online</span>';
+      const st = passado ? '<span class="badge off">Já passou</span>' : !e.ativo ? '<span class="badge off">Oculto</span>' : e.inscricoes_abertas ? ((gsAll || []).some((g) => g.evento_id === e.id) ? '<span class="badge on">Inscrições abertas</span>' : '<span class="badge off">Falta cadastrar valores</span>') : '<span class="badge off">Sem inscrição online</span>';
       return '<div class="item' + (passado || !e.ativo ? ' off' : '') + '"><div class="date">' + d + '/' + m + '<small>' + y + '</small></div>' +
         '<div><h3>' + esc(e.nome) + st + '</h3><div class="meta">' + esc([e.local, e.horario].filter(Boolean).join('. ')) + (is.length ? (e.local ? '. ' : '') + pagos.length + ' pagos, ' + pend.length + ' aguardando, ' + brl(total) : '') + '</div></div>' +
         '<div class="acts"><button class="btn sm primary" data-abrir="' + e.id + '">Inscrições e valores</button><button class="btn sm" data-editar="' + e.id + '">Editar</button>' +
@@ -137,6 +138,7 @@
       '<div class="head" style="margin-top:4px"><div><h1>' + esc(e.nome) + '</h1><p class="muted">' + new Date(e.data + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }) + (e.local ? '. ' + esc(e.local) : '') + '</p></div>' +
       '<div class="acts" style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ev-edit">Editar evento</button><a class="btn" href="/admin/checkin/?e=' + e.id + '" target="_blank" rel="noopener">Abrir check-in</a></div></div>' +
       (!e.inscricoes_abertas || !e.ativo ? '<div class="panel" style="padding:14px 18px;margin-bottom:16px;box-shadow:inset 3px 0 0 #FFC21A">' + (!e.ativo ? 'Este evento está oculto do site.' : 'As inscrições online estão desligadas. Ligue em "Editar evento" para receber inscrições.') + '</div>' : '') +
+      (e.ativo && e.inscricoes_abertas && !(gs || []).some((g) => g.ativo) ? '<div class="panel" style="padding:14px 18px;margin-bottom:16px;box-shadow:inset 3px 0 0 #FFC21A"><b>Falta cadastrar os valores.</b> Sem pelo menos um valor ativo, a página do evento mostra "Inscrições em breve" e ninguém consegue se inscrever. Use o botão "Novo valor" abaixo (para evento gratuito, coloque preço 0).</div>' : '') +
       '<div class="stats"><div class="stat"><span class="muted">Inscritos pagos</span><b>' + pagos.length + '</b></div><div class="stat"><span class="muted">Aguardando pagamento</span><b>' + pend.length + '</b></div>' +
       '<div class="stat"><span class="muted">Arrecadado</span><b>' + brl(total) + '</b></div><div class="stat"><span class="muted">Check-ins</span><b>' + chk + (pagos.length ? '<small style="font-size:16px;color:#8F8F8F"> de ' + pagos.length + '</small>' : '') + '</b></div></div>' +
       '<div class="panel" style="flex-direction:row;flex-wrap:wrap;align-items:center;gap:24px;margin-bottom:24px"><div class="qrbox" id="qrbox">' + qr + '</div><div style="flex:1;min-width:240px;display:flex;flex-direction:column;gap:10px">' +
