@@ -103,6 +103,7 @@
     produtos = data; renderProdutos();
   }
   async function carregarEventos() {
+    if (window.KTE) return window.KTE.carregar();
     const { data, error } = await db.from('eventos').select('*').order('data', { ascending: false });
     if (error) return toast(traduz(error.message), true);
     eventos = data; renderEventos();
@@ -250,7 +251,7 @@
     box.innerHTML = (futuros.length ? futuros.map((e) => row(e, false)).join('') : '<div class="empty">Nenhum evento futuro. O site mostra "Novas datas em breve".</div>') +
       (passados.length ? '<h2 style="font-size:24px;margin:24px 0 4px;color:#A8A8A8">Já passaram</h2>' + passados.map((e) => row(e, true)).join('') : '');
   }
-  $('#list-eventos').addEventListener('click', async (ev) => {
+  if ($('#list-eventos')) $('#list-eventos').addEventListener('click', async (ev) => {
     const b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.editE) return abrirEvento(eventos.find((e) => e.id === b.dataset.editE));
     if (b.dataset.toggleE) {

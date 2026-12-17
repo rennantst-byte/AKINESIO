@@ -249,7 +249,9 @@
       '<div class="st" style="--d:' + (i + 3) + '"><div class="rowh" style="display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:20px;align-items:center;padding:20px 12px 20px 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.12)' + (i === list.length - 1 ? ',inset 0 -1px 0 rgba(255,255,255,.12)' : '') + '">' +
       '<span class="display" style="font-weight:800;font-size:28px;color:' + cores[i % 3] + '">' + esc(fmtData(e.data)) + '</span>' +
       '<div><div style="font-weight:600">' + esc(e.nome) + '</div><div class="dim" style="font-size:15px">' + esc([e.local, e.tipo].filter(Boolean).join(', ')) + '</div></div>' +
-      (/^https:\/\//.test(e.link || '') ? '<a class="btn btn-ghost" href="' + esc(e.link) + '" target="_blank" rel="noopener" style="min-height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;text-decoration:none">Ver prova</a>'
+      (e.slug && e.inscricoes_abertas ? '<a class="btn btn-light fill" href="/evento/?e=' + encodeURIComponent(e.slug) + '" style="min-height:44px;display:flex;align-items:center;padding:0 18px;font-size:15px;text-decoration:none">Inscrever-se</a>'
+        : e.slug ? '<a class="btn btn-ghost" href="/evento/?e=' + encodeURIComponent(e.slug) + '" style="min-height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;text-decoration:none">Ver evento</a>'
+        : /^https:\/\//.test(e.link || '') ? '<a class="btn btn-ghost" href="' + esc(e.link) + '" target="_blank" rel="noopener" style="min-height:44px;display:flex;align-items:center;padding:0 16px;font-size:15px;text-decoration:none">Ver prova</a>'
         : '<button class="btn btn-ghost" data-wa-evento="' + esc(e.nome) + '" style="min-height:44px;padding:0 16px;font-size:15px">Reservar horário</button>') +
       '</div></div>').join('');
   }
@@ -322,7 +324,7 @@
     const hoje = new Date(); const iso = new Date(hoje.getTime() - hoje.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     const [p, e, c] = await Promise.all([
       db.from('produtos').select('id,nome,categoria,preco,descricao,cores,foto_url,ordem').eq('ativo', true).order('ordem').order('criado_em'),
-      db.from('eventos').select('id,data,nome,local,tipo,link').eq('ativo', true).gte('data', iso).order('data'),
+      db.from('eventos').select('id,data,nome,local,tipo,link,slug,inscricoes_abertas').eq('ativo', true).gte('data', iso).order('data'),
       db.from('config').select('*').eq('id', 1).maybeSingle()
     ]);
     if (p.error) { $('#grid').innerHTML = '<p class="dim">Não foi possível carregar os produtos agora. Tente recarregar a página.</p>'; }

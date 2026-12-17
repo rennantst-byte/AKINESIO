@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#000000">
+<title>Sua inscrição | Kinesio Therapy</title>
+<link rel="icon" type="image/png" href="/assets/img/logo-mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/assets/css/aluno.css">
+<link rel="stylesheet" href="/assets/css/evento.css">
+</head>
+<body>
+<header class="ev-top"><div class="top-in"><a class="brand" href="/" style="text-decoration:none"><img src="/assets/img/logo-mark.png" alt=""><span>Kinesio Therapy</span></a></div></header>
+<main id="app" class="conf"><div class="full center" style="min-height:60vh"><div class="spinner" aria-label="Carregando"></div></div></main>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="/assets/js/config.js"></script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const brl = (n) => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const cfg = window.KT_CONFIG;
+  const db = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_KEY, { auth: { persistSession: false } });
+  const q = new URLSearchParams(location.search);
+  const id = q.get('i'), token = q.get('t'), payment = q.get('payment_id') || q.get('collection_id');
+  const app = $('#app');
+  let tentativas = 0, whats = null, timer = 0;
+
+  function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; setTimeout(() => { t.hidden = true; }, 3000); }
+  const dataLonga = (d) => new Date(d + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  async function consultar() {
+    const { data } = await db.rpc('consultar_inscricao', { p_id: id, p_token: token });
+    return data && data[0];
+  }
+  async function verificar() {
+    try { const { data } = await db.functions.invoke('inscricao', { body: { acao: 'verificar', id, token, payment_id: payment } }); return data && data.status; } catch (e) { return null; }
+  }
+
+  function qrSvg(txt) { try { const qr = qrcode(0, 'M'); qr.addData(txt); qr.make(); return qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); } catch (e) { return '<span style="color:#000;font-weight:700">' + esc(txt) + '</span>'; } }
+
+  function ics(i) {
+    const d = i.evento_data.replace(/-/g, ''), h = (String(i.evento_horario || '').match(/^(\d{1,2}):(\d{2})/) || []);
+    const ini = h.length ? d + 'T' + h[1].padStart(2, '0') + h[2] + '00' : d, dt = h.length ? 'DTSTART;TZID=America/Fortaleza:' + ini : 'DTSTART;VALUE=DATE:' + d;
+    const txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kinesio Therapy//PT', 'BEGIN:VEVENT', 'UID:' + i.codigo + '@kinesiotherapy', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z', dt,
+      'SUMMARY:' + i.evento_nome, 'LOCATION:' + [i.evento_local, i.evento_endereco].filter(Boolean).join(', '), 'DESCRIPTION:Ingresso ' + i.codigo + ' (' + i.ingresso_nome + ')', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = 'evento-kinesio.ics'; a.click();
+  }
+
+  function render(i) {
+    const voltar = i.evento_slug ? '/evento/?e=' + encodeURIComponent(i.evento_slug) : '/';
+    const wa = (msg) => 'https://wa.me/' + (whats || '') + '?text=' + encodeURIComponent(msg);
+    if (i.status === 'pago') {
+      app.innerHTML = '<div class="enter"><span class="status-pill ok">Inscrição confirmada</span><h1 class="disp" style="font-size:clamp(44px,8vw,72px);margin-top:12px">Te vejo lá, ' + esc(i.nome.split(' ')[0]) + '!</h1><p class="muted">Apresente este ingresso na chegada. Salve um print ou baixe o PDF.</p></div>' +
+        '<article class="ingresso enter-2"><div class="faixa"></div><div class="ing-in"><div><span class="muted small">Ingresso</span><h2 class="disp">' + esc(i.evento_nome) + '</h2>' +
+        '<div class="ing-meta"><div><span>Participante</span><strong>' + esc(i.nome) + '</strong></div><div><span>Opção</span><strong>' + esc(i.ingresso_nome) + '</strong></div>' +
+        '<div><span>Data</span><strong>' + esc(dataLonga(i.evento_data)) + '</strong></div><div><span>Horário</span><strong>' + esc(i.evento_horario || 'A confirmar') + '</strong></div>' +
+        '<div style="grid-column:1/-1"><span>Local</span><strong>' + esc([i.evento_local, i.evento_endereco].filter(Boolean).join(', ') || 'A confirmar') + '</strong></div>' +
+        '<div><span>Valor</span><strong>' + (Number(i.valor) ? brl(i.valor) : 'Gratuito') + '</strong></div></div></div>' +
+        '<div><div class="ing-qr">' + qrSvg(i.codigo) + '</div><div class="ing-code">' + esc(i.codigo) + '</div></div></div></article>' +
+        '<div class="no-print enter-3" style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn primary" id="pdf">Baixar PDF</button><button class="btn ghost" id="cal">Adicionar à agenda</button><a class="btn ghost" href="' + esc(voltar) + '">Ver evento</a></div>';
+      $('#pdf').onclick = () => window.print(); $('#cal').onclick = () => ics(i);
+      return;
+    }
+    if (i.status === 'pendente') {
+      const expirou = new Date(i.expira_em) < new Date();
+      app.innerHTML = '<div class="enter"><span class="status-pill wait"><span class="pulse"></span>' + (expirou ? 'Reserva expirada' : 'Aguardando pagamento') + '</span><h1 class="disp" style="font-size:clamp(40px,7vw,64px);margin-top:12px">' + (expirou ? 'Sua reserva expirou' : 'Quase lá, ' + esc(i.nome.split(' ')[0])) + '</h1>' +
+        '<p class="muted">' + (expirou ? 'O pagamento não foi identificado em 30 minutos. Se você já pagou, aguarde alguns minutos: a confirmação chega sozinha. Se não pagou, faça uma nova inscrição.'
+          : payment ? 'Estamos confirmando o seu pagamento com o Mercado Pago. Pix costuma confirmar em segundos. Esta página atualiza sozinha.'
+          : 'Sua vaga está reservada até ' + new Date(i.expira_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + '. Para pagar, fale com a organização pelo WhatsApp.') + '</p></div>' +
+        '<div class="panel enter-2" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><strong>' + esc(i.evento_nome) + '</strong><span>' + esc(i.ingresso_nome) + ', ' + brl(i.valor) + '</span></div><span class="muted small">Código da inscrição: ' + esc(i.codigo) + '</span></div>' +
+        '<div class="enter-3" style="display:flex;gap:10px;flex-wrap:wrap">' + (whats ? '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(wa('Olá! Fiz a inscrição ' + i.codigo + ' no evento ' + i.evento_nome + ' (' + i.ingresso_nome + ', ' + brl(i.valor) + ') e quero confirmar o pagamento.')) + '">Falar no WhatsApp</a>' : '') +
+        (expirou ? '<a class="btn ghost" href="' + esc(voltar) + '">Fazer nova inscrição</a>' : '<button class="btn ghost" id="atual">Já paguei, verificar</button>') + '</div>';
+      const b = $('#atual'); if (b) b.onclick = async () => { b.disabled = true; b.textContent = 'Verificando…'; await verificar(); const n = await consultar(); b.disabled = false; if (n) render(n); if (n && n.status !== 'pago') toast('Ainda não identificamos o pagamento.'); };
+      return;
+    }
+    app.innerHTML = '<div class="enter"><span class="status-pill bad">' + (i.status === 'reembolsado' ? 'Inscrição reembolsada' : 'Inscrição cancelada') + '</span><h1 class="disp" style="font-size:56px;margin-top:12px">Inscrição ' + esc(i.status) + '</h1><p class="muted">Se acha que é um engano, fale com a organização informando o código ' + esc(i.codigo) + '.</p></div>' +
+      '<div class="enter-2" style="display:flex;gap:10px;flex-wrap:wrap">' + (whats ? '<a class="btn primary" target="_blank" rel="noopener" href="' + esc(wa('Olá! Minha inscrição ' + i.codigo + ' aparece como ' + i.status + '.')) + '">Falar no WhatsApp</a>' : '') + '<a class="btn ghost" href="' + esc(voltar) + '">Ver evento</a></div>';
+  }
+
+  async function iniciar() {
+    if (!id || !token) { app.innerHTML = '<div class="enter"><h1 class="disp" style="font-size:48px">Link incompleto</h1><p class="muted">Abra o link exatamente como recebeu.</p><a class="btn primary" href="/">Ir para o site</a></div>'; return; }
+    const { data: c } = await db.from('config').select('whatsapp').eq('id', 1).maybeSingle(); whats = c && c.whatsapp;
+    let i = await consultar();
+    if (!i) { app.innerHTML = '<div class="enter"><h1 class="disp" style="font-size:48px">Inscrição não encontrada</h1><p class="muted">Confira o link recebido.</p><a class="btn primary" href="/">Ir para o site</a></div>'; return; }
+    if (i.status === 'pendente') { await verificar(); i = (await consultar()) || i; }
+    render(i);
+    if (i.status === 'pendente' && new Date(i.expira_em) > new Date(Date.now() - 6e5)) {
+      timer = setInterval(async () => {
+        tentativas++; if (tentativas % 3 === 0) await verificar();
+        const n = await consultar(); if (n && n.status !== 'pendente') { clearInterval(timer); render(n); }
+        if (tentativas > 36) clearInterval(timer);
+      }, 5000);
+    }
+  }
+  iniciar();
+})();
+</script>
+</body>
+</html>
